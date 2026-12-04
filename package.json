@@ -1,0 +1,11 @@
+{
+  "name": "geckit-antigravity",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Antigravity CLI (agy) as an assistant in GeckIt, driven over the Agent Client Protocol (agy acp).",
+  "engines": { "node": ">=22" },
+  "scripts": { "build": "node build.mjs", "test": "node --test test/*.test.mjs" },
+  "devDependencies": { "esbuild": "0.25.12" }
+}
