@@ -13,6 +13,7 @@
     "planName": "",
     "resumeCommand": "agy --conversation {id}",
     "localOnly": true,
+    "source": "https://github.com/anetrebskii/geckit-antigravity",
     "instructions": "own"
   }
 }
