@@ -57,6 +57,10 @@ A GeckIt build with plugin logging passes `context.log`; older builds work witho
 
 Events include `provider.created`, `acp.ready`, `acp.authenticated`, `session.created`, `session.started`, `message.send.requested`, `session.turn.ended` (with its outcome), `session.closed` and `provider.disposed`, and as warnings `acp.start.failed`, `session.hold.failed`, `session.mode.refused`, `session.model.refused`, `history.list.failed`, `history.load.failed`, `models.failed` and `quotas.failed`. Prompts, answers and tool arguments are never logged.
 
+## Provider icon
+
+Monochrome Antigravity mark from [bb](https://github.com/get-bb/bb).
+
 ## Build and test
 
 ```

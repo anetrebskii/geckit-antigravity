@@ -1,4 +1,5 @@
 // GeckIt provider library for Antigravity CLI (`agy`).
+import manifest from '../geckit-plugin.json' with { type: 'json' }
 import { keepAgyGuide } from './guide.mjs'
 import { AgyHistory } from './history.mjs'
 import { AgySessions } from './sessions.mjs'
@@ -36,7 +37,8 @@ export function create(context = {}) {
     family,
     name: 'Antigravity CLI',
     shortName: 'Antigravity',
-    icon: 'antigravity',
+    icon: manifest.provider.icon,
+    iconPath: manifest.provider.iconPath,
     browser: 'none',
     loginCommand: 'agy',
     planName: '',
