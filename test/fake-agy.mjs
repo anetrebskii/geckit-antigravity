@@ -78,6 +78,12 @@ for await (const line of createInterface({ input: process.stdin })) {
     }
     case 'session/list': {
       const state = load()
+      if (state.listFailures > 0) {
+        state.listFailures--
+        save(state)
+        refuse(-32603, 'History unavailable')
+        break
+      }
       const sessions = Object.entries(state.sessions)
         .filter(([, one]) => params.cwd === undefined || `${plain(one.cwd)}/`.startsWith(`${plain(params.cwd)}/`) || plain(one.cwd) === plain(params.cwd))
         .map(([sessionId, one]) => ({ sessionId, cwd: one.cwd, title: one.title, updatedAt: one.updatedAt }))

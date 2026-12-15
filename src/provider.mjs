@@ -63,7 +63,7 @@ export function create(context = {}) {
     list: async (roots, include) => {
       const rows = []
       for (const root of roots) {
-        for (const session of await history.sessions(root).catch((error) => { log('warn', 'history.list.failed', { errorKind: error?.name ?? 'Error' }); return [] })) {
+        for (const session of await history.sessions(root).catch((error) => { log('warn', 'history.list.failed', { errorKind: error?.name ?? 'Error' }); throw error })) {
           const id = external(session.sessionId)
           if (include !== undefined && !include(id)) continue
           rows.push({ ...history.rowOf(root, session), id })
