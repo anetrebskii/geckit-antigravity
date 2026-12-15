@@ -95,6 +95,31 @@ test('account, program, models and limits come from the CLI', async () => {
   } finally { provider.dispose() }
 })
 
+test('restart retries a transient history failure and never reports a failed list as empty', async () => {
+  const data = JSON.parse(await readFile(state, 'utf8'))
+  for (const listFailures of [1, 2]) {
+    await writeFile(state, JSON.stringify({ ...data, listFailures }))
+    const provider = create()
+    try {
+      if (listFailures === 2) await assert.rejects(provider.list([project]), /History unavailable/)
+      assert.deepEqual((await provider.list([project])).map((row) => row.id), [`${FAMILY}:${ID}`])
+    } finally { provider.dispose() }
+  }
+})
+
+test('history: many projects are listed by one agy, not one each', async () => {
+  const provider = create()
+  try {
+    const lists = async () => (await readFile(rpcLog, 'utf8').catch(() => '')).split('\n').filter((line) => line.includes('"session/list"')).length
+    const before = await lists()
+    const other = join(project, 'sub')
+    const rows = await Promise.all([provider.list([project, other, home]), provider.list([project])])
+    assert.deepEqual(rows[0].map((one) => one.title).sort(), ['In a subfolder', 'Login bug fix'])
+    assert.equal(rows[1].length, 1)
+    assert.equal(await lists() - before, 1)
+  } finally { provider.dispose() }
+})
+
 test('history: list, read, search, links, fork and delete go through agy', async () => {
   const provider = create()
   const id = `${FAMILY}:${ID}`

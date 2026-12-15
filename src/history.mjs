@@ -7,6 +7,7 @@
 //   session/load  -> replays user_message_chunk, agent_message_chunk, agent_thought_chunk and tool_call updates
 //   session/fork  -> a copy of the whole conversation under a new id
 //   `agy conversations clean --yes <id>` -> deletes one (ACP has no session/delete in agy 1.5.24)
+import { homedir } from 'node:os'
 import { resolve } from 'node:path'
 import { fromAgyPath, openAcp, runAgy } from './acp.mjs'
 import { toolItem } from './sessions.mjs'
@@ -65,7 +66,7 @@ export function itemsOf(root, id, updates) {
 
 export class AgyHistory {
   #log
-  #listed = new Map()
+  #listed
   #read = new Map()
 
   constructor(log = () => {}) {
@@ -79,30 +80,43 @@ export class AgyHistory {
     try { return await job(rpc, box) } finally { await rpc.close() }
   }
 
-  /** This project's conversations, newest first, as session/list gives them. Kept for a few seconds. */
-  async sessions(root) {
-    const kept = this.#listed.get(root)
-    if (kept !== undefined && Date.now() - kept.at < LISTED_FOR) return kept.sessions
-    const sessions = await this.#with(root, async (rpc) => {
-      if (!rpc.can('list')) return []
+  /**
+   * Every conversation agy keeps, from one `agy acp` whatever the number of projects: each start
+   * costs about 3 s, so one per project made a board of 30 projects take a minute and a half.
+   * session/list without a cwd lists them all. Kept for a few seconds; callers at once share one read.
+   */
+  #everything() {
+    const kept = this.#listed
+    if (kept !== undefined && (kept.at === undefined || Date.now() - kept.at < LISTED_FOR)) return kept.sessions
+    const list = () => this.#with(homedir(), async (rpc) => {
+      if (!rpc.can('list')) throw new Error('Antigravity CLI cannot list conversations.')
       const all = []
       let cursor
       for (let page = 0; page < 50; page++) {
-        const listed = await rpc.request('session/list', { cwd: root, ...(cursor === undefined ? {} : { cursor }) })
-        all.push(...(listed?.sessions ?? []))
+        const listed = await rpc.request('session/list', cursor === undefined ? {} : { cursor })
+        if (!Array.isArray(listed?.sessions)) throw new Error('Antigravity CLI returned an invalid conversation list.')
+        all.push(...listed.sessions)
         cursor = listed?.nextCursor
         if (typeof cursor !== 'string' || cursor === '') break
       }
-      return all
+      return all.filter((one) => typeof one?.sessionId === 'string' && typeof one.cwd === 'string')
     })
-    const mine = sessions
-      .filter((one) => typeof one?.sessionId === 'string' && typeof one.cwd === 'string' && samePlace(one.cwd, root))
-      .sort((one, other) => (Date.parse(other.updatedAt ?? '') || 0) - (Date.parse(one.updatedAt ?? '') || 0))
-    this.#listed.set(root, { at: Date.now(), sessions: mine })
-    return mine
+    // Share one retry across projects. A rejected list lets GeckIt keep the previous board.
+    const reading = list().catch(list)
+    const entry = { sessions: reading }
+    this.#listed = entry
+    reading.then(() => { if (this.#listed === entry) entry.at = Date.now() }, () => { if (this.#listed === entry) this.#listed = undefined })
+    return reading
   }
 
-  forget(root) { this.#listed.delete(root) }
+  /** This project's conversations, newest first. */
+  async sessions(root) {
+    return (await this.#everything())
+      .filter((one) => samePlace(one.cwd, root))
+      .sort((one, other) => (Date.parse(other.updatedAt ?? '') || 0) - (Date.parse(one.updatedAt ?? '') || 0))
+  }
+
+  forget() { this.#listed = undefined }
 
   async find(root, id) {
     if (!SAFE_ID.test(id)) return undefined

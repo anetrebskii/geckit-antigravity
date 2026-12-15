@@ -77,6 +77,7 @@ async function keepAgyGuide(wanted) {
 }
 
 // src/history.mjs
+import { homedir as homedir3 } from "node:os";
 import { resolve as resolve2 } from "node:path";
 
 // src/acp.mjs
@@ -797,7 +798,7 @@ function itemsOf(root, id, updates) {
 }
 var AgyHistory = class {
   #log;
-  #listed = /* @__PURE__ */ new Map();
+  #listed;
   #read = /* @__PURE__ */ new Map();
   constructor(log = () => {
   }) {
@@ -816,28 +817,43 @@ var AgyHistory = class {
       await rpc.close();
     }
   }
-  /** This project's conversations, newest first, as session/list gives them. Kept for a few seconds. */
-  async sessions(root) {
-    const kept = this.#listed.get(root);
-    if (kept !== void 0 && Date.now() - kept.at < LISTED_FOR) return kept.sessions;
-    const sessions = await this.#with(root, async (rpc) => {
-      if (!rpc.can("list")) return [];
+  /**
+   * Every conversation agy keeps, from one `agy acp` whatever the number of projects: each start
+   * costs about 3 s, so one per project made a board of 30 projects take a minute and a half.
+   * session/list without a cwd lists them all. Kept for a few seconds; callers at once share one read.
+   */
+  #everything() {
+    const kept = this.#listed;
+    if (kept !== void 0 && (kept.at === void 0 || Date.now() - kept.at < LISTED_FOR)) return kept.sessions;
+    const list = () => this.#with(homedir3(), async (rpc) => {
+      if (!rpc.can("list")) throw new Error("Antigravity CLI cannot list conversations.");
       const all = [];
       let cursor;
       for (let page = 0; page < 50; page++) {
-        const listed = await rpc.request("session/list", { cwd: root, ...cursor === void 0 ? {} : { cursor } });
-        all.push(...listed?.sessions ?? []);
+        const listed = await rpc.request("session/list", cursor === void 0 ? {} : { cursor });
+        if (!Array.isArray(listed?.sessions)) throw new Error("Antigravity CLI returned an invalid conversation list.");
+        all.push(...listed.sessions);
         cursor = listed?.nextCursor;
         if (typeof cursor !== "string" || cursor === "") break;
       }
-      return all;
+      return all.filter((one) => typeof one?.sessionId === "string" && typeof one.cwd === "string");
     });
-    const mine = sessions.filter((one) => typeof one?.sessionId === "string" && typeof one.cwd === "string" && samePlace(one.cwd, root)).sort((one, other) => (Date.parse(other.updatedAt ?? "") || 0) - (Date.parse(one.updatedAt ?? "") || 0));
-    this.#listed.set(root, { at: Date.now(), sessions: mine });
-    return mine;
+    const reading = list().catch(list);
+    const entry = { sessions: reading };
+    this.#listed = entry;
+    reading.then(() => {
+      if (this.#listed === entry) entry.at = Date.now();
+    }, () => {
+      if (this.#listed === entry) this.#listed = void 0;
+    });
+    return reading;
   }
-  forget(root) {
-    this.#listed.delete(root);
+  /** This project's conversations, newest first. */
+  async sessions(root) {
+    return (await this.#everything()).filter((one) => samePlace(one.cwd, root)).sort((one, other) => (Date.parse(other.updatedAt ?? "") || 0) - (Date.parse(one.updatedAt ?? "") || 0));
+  }
+  forget() {
+    this.#listed = void 0;
   }
   async find(root, id) {
     if (!SAFE_ID.test(id)) return void 0;
@@ -1012,7 +1028,7 @@ function create(context = {}) {
       for (const root of roots) {
         for (const session of await history.sessions(root).catch((error) => {
           log("warn", "history.list.failed", { errorKind: error?.name ?? "Error" });
-          return [];
+          throw error;
         })) {
           const id = external(session.sessionId);
           if (include !== void 0 && !include(id)) continue;
