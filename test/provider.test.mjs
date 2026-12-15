@@ -90,7 +90,7 @@ test('account, program, models and limits come from the CLI', async () => {
     assert.equal(models[2].version, '5.5')
     const limits = await provider.limits(['gemini-4-neon-high'])
     assert.equal(limits.windows.has('gemini-4-neon-high'), true)
-    assert.deepEqual(limits.quotas[0], { id: 'gemini-weekly', name: 'Gemini Models: Weekly Limit Remaining', part: 0.25, remaining: 75, limit: 100, unit: '%', resetsAt: Date.parse('2026-12-08T08:07:42Z') })
+    assert.deepEqual(limits.quotas[0], { id: 'gemini-weekly', name: 'Gemini Week', part: 0.25, resetsAt: Date.parse('2026-12-08T08:07:42Z') })
     assert.equal(limits.quotas[1].resetsAt, undefined)
   } finally { provider.dispose() }
 })
@@ -232,6 +232,8 @@ test('permission answers pick the matching option; requests and paths read the w
 test('parsers read what agy 1.5.24 prints', () => {
   assert.deepEqual(parseModels('gemini-4-neon-high\tGemini 4 Neon (High)\r\nFetching available models...\n\n'), [{ value: 'gemini-4-neon-high', id: 'gemini-4-neon-high', name: 'Gemini 4 Neon (High)', version: '4' }])
   assert.deepEqual(parseUsage('{"command":{"data":{"groups":[]}}}'), [])
+  const ordered = parseUsage(JSON.stringify({ command: { data: { groups: [{ name: 'G', buckets: [{ id: 'w', window: 'weekly', remaining_fraction: 0.9 }, { id: 'h', window: '5h', remaining_fraction: 0.5 }] }] } } }))
+  assert.deepEqual(ordered.map((one) => one.id), ['h', 'w'])
 })
 
 test('correction runs headless and setInstructions writes and removes only its own rule file', async () => {

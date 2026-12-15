@@ -377,16 +377,14 @@ function parseModels(out) {
 }
 function parseUsage(out) {
   const data = JSON.parse(out.slice(out.indexOf("{")))?.command?.data;
-  return (data?.groups ?? []).flatMap((group) => (group?.buckets ?? []).flatMap((bucket) => {
+  return (data?.groups ?? []).flatMap((group) => [...group?.buckets ?? []].sort((a, b) => Number(b?.window === "5h") - Number(a?.window === "5h")).flatMap((bucket) => {
     if (typeof bucket?.id !== "string" || typeof bucket.remaining_fraction !== "number") return [];
     const resets = Date.parse(bucket.reset_time ?? "");
     return [{
       id: bucket.id,
-      name: `${group.name}: ${bucket.name ?? bucket.id}`,
+      // "Gemini 5h", "Gemini Week": the words Claude and Codex use, so every assistant reads alike; shown as the share used, as theirs is.
+      name: `${String(group.name ?? "").replace(/\s+models$/i, "")} ${bucket.window === "5h" ? "5h" : bucket.window === "weekly" ? "Week" : bucket.name ?? bucket.id}`.trim(),
       part: Math.min(1, Math.max(0, 1 - bucket.remaining_fraction)),
-      remaining: Math.round(bucket.remaining_fraction * 1e3) / 10,
-      limit: 100,
-      unit: "%",
       ...Number.isFinite(resets) && resets > 0 ? { resetsAt: resets } : {}
     }];
   }));
