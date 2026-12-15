@@ -6,7 +6,7 @@ import { agyPath, fromAgyPath, openAcp, runAgy, usesApiKey } from './acp.mjs'
 const FRESH_FOR = 10 * 60_000
 
 /** GeckIt's permission mode in Antigravity's words (`agy acp` offers default, accept-edits, auto and plan), and back. */
-const WANTED_MODE = { manual: 'default', auto: 'accept-edits', plan: 'plan' }
+const WANTED_MODE = { manual: 'default', auto: 'auto', plan: 'plan' }
 const geckitMode = (agy) => (agy === 'plan' ? 'plan' : agy === 'accept-edits' || agy === 'auto' ? 'auto' : 'manual')
 const sameMode = (one, other) => String(one).replace(/[_-]/g, '').toLowerCase() === String(other).replace(/[_-]/g, '').toLowerCase()
 

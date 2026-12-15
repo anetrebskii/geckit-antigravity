@@ -25,7 +25,7 @@ GeckIt checks for updates on startup and every 24 hours; **Apply update** swaps 
 | GeckIt | Antigravity CLI |
 | --- | --- |
 | New, held and stopped conversations | `agy acp`: `session/new`, `session/resume`, `session/prompt`, `session/cancel`, `session/close` |
-| Permission modes Manual, Auto and Plan | `default`, `accept-edits` and `plan` |
+| Permission modes Manual, Auto and Plan | `default`, `auto` and `plan` |
 | Conversation list, reading and search | `session/list` and `session/load` (agy's own database is never read directly) |
 | Fork and delete | `session/fork` (always the whole conversation) and `agy conversations clean --yes <id>` |
 | Models and quota | `agy models` and `agy usage --json`, shown as the percentage left in each window and when it refills |

@@ -15,7 +15,21 @@ var geckit_plugin_default = {
     resumeCommand: "agy --conversation {id}",
     localOnly: true,
     source: "https://github.com/anetrebskii/geckit-antigravity",
-    instructions: "own"
+    instructions: "own",
+    modes: [
+      {
+        mode: "manual",
+        says: "Asks before edits and commands, per your Antigravity permission settings."
+      },
+      {
+        mode: "auto",
+        says: "Antigravity's auto mode: approves edits and safe commands, asks before irreversible actions."
+      },
+      {
+        mode: "plan",
+        says: "Plans carefully before it executes a task."
+      }
+    ]
   }
 };
 
@@ -294,7 +308,7 @@ var fromAgyPath = (path) => typeof path === "string" && /^\/[A-Za-z]:[\\/]/.test
 import { tmpdir } from "node:os";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 var FRESH_FOR = 10 * 6e4;
-var WANTED_MODE = { manual: "default", auto: "accept-edits", plan: "plan" };
+var WANTED_MODE = { manual: "default", auto: "auto", plan: "plan" };
 var geckitMode = (agy) => agy === "plan" ? "plan" : agy === "accept-edits" || agy === "auto" ? "auto" : "manual";
 var sameMode = (one, other) => String(one).replace(/[_-]/g, "").toLowerCase() === String(other).replace(/[_-]/g, "").toLowerCase();
 var modelVersion = (name) => /\b(\d+(?:\.\d+)*)\b/.exec(name)?.[1];

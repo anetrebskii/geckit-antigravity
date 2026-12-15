@@ -155,7 +155,7 @@ test('a new conversation streams, asks permission, answers and ends', async () =
     await driver.end()
     const rpc = await rpcSent()
     assert.ok(!rpc.some((one) => one.method === 'authenticate'), 'agy acp reuses the keyring sign-in')
-    assert.ok(rpc.some((one) => one.method === 'session/set_mode' && one.params.modeId === 'accept-edits'))
+    assert.ok(rpc.some((one) => one.method === 'session/set_mode' && one.params.modeId === 'auto'))
     assert.ok(rpc.some((one) => one.method === 'session/set_model' && one.params.modelId === 'gemini-4-hydrogen-low'))
     assert.ok(rpc.some((one) => one.result?.outcome?.optionId === 'allow'))
     assert.ok(rpc.some((one) => one.method === 'session/close'))

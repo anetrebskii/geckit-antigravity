@@ -14,6 +14,20 @@
     "resumeCommand": "agy --conversation {id}",
     "localOnly": true,
     "source": "https://github.com/anetrebskii/geckit-antigravity",
-    "instructions": "own"
+    "instructions": "own",
+    "modes": [
+      {
+        "mode": "manual",
+        "says": "Asks before edits and commands, per your Antigravity permission settings."
+      },
+      {
+        "mode": "auto",
+        "says": "Antigravity's auto mode: approves edits and safe commands, asks before irreversible actions."
+      },
+      {
+        "mode": "plan",
+        "says": "Plans carefully before it executes a task."
+      }
+    ]
   }
 }
